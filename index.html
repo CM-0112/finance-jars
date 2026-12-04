@@ -81,6 +81,17 @@
   .jar .flag{display:inline-block;font-size:10px;font-weight:700;color:var(--danger);
     background:#FBE6E0;border-radius:6px;padding:1px 6px;margin-top:3px;}
   .jar .flag.good{color:var(--good);background:#E3F0EE;}
+  .jar.pick{cursor:pointer;transition:opacity .15s,box-shadow .15s;-webkit-tap-highlight-color:transparent;}
+  .jar.pick:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
+  .jar.sel{box-shadow:0 0 0 2.5px var(--jc),var(--shadow);border-color:transparent;}
+  .grid.filtering .jar:not(.sel){opacity:.5;}
+  .acthead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;}
+  .acthead h2{margin-bottom:0;min-width:0;line-height:1.3;}
+  .clearchip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;
+    font:inherit;font-size:12.5px;font-weight:700;color:var(--ink);cursor:pointer;flex:none;min-height:32px;}
+  .clearchip:hover{border-color:var(--ink);}
+  .actsum{font-size:12.5px;color:var(--muted);margin:-4px 0 6px;}
+  .row.alloc .amt{color:var(--good);}
 
   .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
     box-shadow:var(--shadow);padding:16px;margin-bottom:14px;}
@@ -207,7 +218,11 @@
     </div>
     <div class="grid" id="jarGrid"></div>
     <div class="panel" id="activityPanel" style="margin-top:14px;">
-      <h2>Recent activity</h2>
+      <div class="acthead">
+        <h2 id="actTitle">Recent activity</h2>
+        <button class="clearchip" id="clearFilter" hidden aria-label="Clear jar filter">× Clear</button>
+      </div>
+      <div class="actsum num" id="actSum" hidden></div>
       <div id="expList"></div>
       <div id="expMore"></div>
     </div>
@@ -334,6 +349,7 @@ const clamp=v=>Math.max(0,Math.min(1,v));
 const ym=d=>(d||"").slice(0,7);
 const thisYM=()=>today().slice(0,7);
 function monthLabel(m){const [y,mo]=m.split("-");return new Date(+y,+mo-1,1).toLocaleString("en-US",{month:"long",year:"numeric"});}
+function shortMonth(m){const [y,mo]=m.split("-");return new Date(+y,+mo-1,1).toLocaleString("en-US",{month:"short",year:"numeric"});}
 function shiftMonth(m,delta){const [y,mo]=m.split("-").map(Number);const d=new Date(y,mo-1+delta,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");}
 function parseDate(s){const p=(s||"").split("-").map(Number);return new Date(p[0],(p[1]||1)-1,p[2]||1);}
 // Portion of an income entry earned in calendar month targetYM, splitting the amount evenly across the days of its earned period (falls back to the received date when no valid period is set).
@@ -358,6 +374,8 @@ function fundingIncome(){
 }
 let allTime=false;
 let viewMonth=thisYM();
+let jarFilter=null; // id of the jar whose activity is shown in Recent activity (month view only, not saved)
+function setJarFilter(id){jarFilter=(jarFilter===id)?null:id;showAllExp=false;renderDash();}
 const inScope=d=>allTime||ym(d)===viewMonth;
 
 /* ---------- Dashboard ---------- */
@@ -367,6 +385,9 @@ function renderDash(){
   document.getElementById("incomeLbl").textContent=allTime?"Total income":"Income to allocate";
   document.getElementById("sumIncome").textContent=fmt.format(scopeIncome);
   const grid=document.getElementById("jarGrid");grid.innerHTML="";
+  if(jarFilter&&!jarById(jarFilter))jarFilter=null;
+  const filtering=!allTime&&!!jarFilter;
+  grid.classList.toggle("filtering",filtering);
   let totalSpend=0,totalAccum=0;
   state.jars.forEach(j=>{
     const alloc=scopeIncome*(j.pct/100);
@@ -390,7 +411,16 @@ function renderDash(){
       goalMet=alloc>0&&bal>=alloc-0.005;
     }
     const card=document.createElement("div");
-    card.className="jar"+(over?" over":"");
+    const sel=filtering&&j.id===jarFilter;
+    card.className="jar"+(over?" over":"")+(allTime?"":" pick")+(sel?" sel":"");
+    card.style.setProperty("--jc",j.color);
+    if(!allTime){
+      card.setAttribute("role","button");card.tabIndex=0;
+      card.setAttribute("aria-pressed",sel);
+      card.setAttribute("aria-label",`Show ${j.name} activity`);
+      card.onclick=()=>setJarFilter(j.id);
+      card.onkeydown=ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();setJarFilter(j.id);}};
+    }
     const target=over?0:fill*100;
     card.innerHTML=`
       <div class="liquid" style="height:0%;background:${hexA(j.color,.16)}">
@@ -463,10 +493,47 @@ function updateMonthBar(){
 function renderExpList(){
   const box=document.getElementById("expList");
   const more=document.getElementById("expMore");
-  const all=[...state.expenses].filter(e=>inScope(e.date)).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||0);
-  if(!all.length){box.innerHTML=`<div class="empty">No expenses ${allTime?"yet":"in "+monthLabel(viewMonth)}. Tap “Add expense” to start.</div>`;more.innerHTML="";return;}
-  const items=showAllExp?all:all.slice(0,8);
+  const fj=jarFilter?jarById(jarFilter):null;
+  const all=[...state.expenses].filter(e=>inScope(e.date)&&(!fj||e.jarId===fj.id)).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||0);
+  // header, clear chip and summary
+  document.getElementById("actTitle").textContent=fj?`${fj.name} · ${shortMonth(viewMonth)}`:"Recent activity";
+  const clr=document.getElementById("clearFilter");clr.hidden=!fj;clr.onclick=()=>setJarFilter(null);
+  const sumEl=document.getElementById("actSum");
+  if(fj&&all.length){
+    const pos=all.filter(e=>+e.amount>0).reduce((s,e)=>s+(+e.amount||0),0);
+    const neg=all.filter(e=>+e.amount<0).reduce((s,e)=>s-(+e.amount||0),0);
+    const n=all.length;
+    const parts=[`${n} ${n===1?"entry":"entries"}`];
+    if(fj.type==="accumulate"){
+      // positive entries take money out of the jar, negative ones put money in
+      if(pos>0.005)parts.push(`${fmt.format(pos)} withdrawn`);
+      if(neg>0.005)parts.push(`${fmt.format(neg)} deposited`);
+    }else{
+      let t=`${fmt.format(pos-neg)} spent`;
+      if(neg>0.005)t+=` (after ${fmt.format(neg)} refunded)`;
+      parts.push(t);
+    }
+    sumEl.textContent=parts.join(" · ");sumEl.hidden=false;
+  }else{sumEl.hidden=true;}
   box.innerHTML="";
+  // accumulating jar: display-only row showing this month's allocation (not stored)
+  if(fj&&fj.type==="accumulate"){
+    const alloc=fundingIncome()*(fj.pct/100);
+    const r=document.createElement("div");r.className="row alloc";
+    r.innerHTML=`<div class="meta">
+        <div class="t"><span class="dot" style="background:${fj.color}"></span>Allocated from income</div>
+        <div class="s">${fj.pct}% of ${monthLabel(shiftMonth(viewMonth,-1))} earnings</div>
+      </div>
+      <span class="amt num" style="margin-right:6px">+${fmt.format(alloc)}</span>`;
+    box.appendChild(r);
+  }
+  if(!all.length){
+    box.insertAdjacentHTML("beforeend",fj
+      ?`<div class="empty">No ${escapeHtml(fj.name)} activity in ${monthLabel(viewMonth)}.</div>`
+      :`<div class="empty">No expenses ${allTime?"yet":"in "+monthLabel(viewMonth)}. Tap “Add expense” to start.</div>`);
+    more.innerHTML="";return;
+  }
+  const items=showAllExp?all:all.slice(0,8);
   items.forEach(e=>{
     const j=jarById(e.jarId)||{name:"—",color:"#999"};
     const pw=e.paidWith==="Credit card"?((e.cardName&&e.cardName.trim())||"Credit card"):e.paidWith;
@@ -486,7 +553,7 @@ function renderExpList(){
     box.appendChild(row);
   });
   if(all.length>8){
-    more.innerHTML=`<button class="btn ghost tiny" id="toggleAll" style="margin-top:12px;width:100%;">${showAllExp?"Show less":("Show all "+all.length+" expenses")}</button>`;
+    more.innerHTML=`<button class="btn ghost tiny" id="toggleAll" style="margin-top:12px;width:100%;">${showAllExp?"Show less":("Show all "+all.length+(fj?" "+escapeHtml(fj.name):"")+" expenses")}</button>`;
     document.getElementById("toggleAll").onclick=()=>{showAllExp=!showAllExp;renderExpList();};
   }else{more.innerHTML="";}
 }
@@ -553,7 +620,8 @@ let showAllExp=false;
 let expKind="expense";
 function openExp(exp){
   editingExpId=exp?exp.id:null;
-  pickedJar=exp?exp.jarId:(state.jars[0]?.id||null);
+  const preset=(!allTime&&jarFilter&&jarById(jarFilter))?jarFilter:null;
+  pickedJar=exp?exp.jarId:(preset||state.jars[0]?.id||null);
   document.getElementById("expAmt").value=exp?Math.abs(+exp.amount||0):"";
   document.getElementById("expNote").value=exp?(exp.note||""):"";
   document.getElementById("expDate").value=exp?(exp.date||today()):today();
@@ -619,6 +687,7 @@ document.getElementById("saveExp").onclick=()=>{
   }
   save();closeExp();
   allTime=false;viewMonth=ym(fields.date);showAllExp=false;
+  if(jarFilter&&jarFilter!==fields.jarId)jarFilter=null; // keep the saved entry visible
   showTab("dash");
 };
 let editingIncId=null;
