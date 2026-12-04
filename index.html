@@ -319,14 +319,14 @@
 
 <script>
 const PALETTE=["#C9A227","#2A7F7A","#4C5BAE","#E0607E","#8E6BB0","#3E6B8C","#B5733B","#557A46"];
-// Default jars: names and types only. Percentages start at 0 so each person sets their own split.
+// Default jars and suggested split. Every name, type and percentage stays editable.
 const DEFAULTS=[
-  {id:"ff",  name:"Financial Freedom", pct:0, type:"accumulate", color:"#C9A227"},
-  {id:"lts", name:"Long-Term Savings", pct:0, type:"accumulate", color:"#2A7F7A"},
-  {id:"edu", name:"Education",         pct:0, type:"spend",      color:"#4C5BAE"},
-  {id:"play",name:"Play",              pct:0, type:"spend",      color:"#E0607E"},
-  {id:"give",name:"Give",              pct:0, type:"spend",      color:"#8E6BB0"},
-  {id:"nec", name:"Necessities",       pct:0, type:"spend",      color:"#3E6B8C"},
+  {id:"ff",  name:"Financial Freedom", pct:10, type:"accumulate", color:"#C9A227"},
+  {id:"lts", name:"Long-Term Savings", pct:10, type:"accumulate", color:"#2A7F7A"},
+  {id:"edu", name:"Education",         pct:10, type:"spend",      color:"#4C5BAE"},
+  {id:"play",name:"Play",              pct:10, type:"spend",      color:"#E0607E"},
+  {id:"give",name:"Give",              pct:5,  type:"spend",      color:"#8E6BB0"},
+  {id:"nec", name:"Necessities",       pct:55, type:"spend",      color:"#3E6B8C"},
 ];
 const KEY="sixjar.v1";
 let memFallback=null; // used when storage is blocked (e.g. chat preview)
@@ -818,7 +818,7 @@ document.getElementById("resetJars").onclick=()=>{
   // Warn when jars you added still hold entries: resetting removes those jars.
   const defIds=new Set(DEFAULTS.map(j=>j.id));
   const orphans=state.expenses.filter(e=>!defIds.has(e.jarId)).length;
-  let msg="Reset to the six default jars with every percentage at 0%? Your income and expenses stay.";
+  let msg="Reset to the six default jars and the suggested split (55% Necessities, 5% Give, 10% for the rest)? Your income and expenses stay.";
   if(orphans)msg+=`\n\n${orphans} ${orphans===1?"entry is":"entries are"} in jars you added. Those jars will be removed and the entries won't count in any jar.`;
   if(confirm(msg)){
     state.jars=structuredClone(DEFAULTS);save();renderSettings();renderDash();}
