@@ -47,9 +47,12 @@ In the **month view**, every jar resets each month:
 - **Spending jars** (Necessities, Education, Play) show what's left to spend this month.
 - **Accumulating jars** (Financial Freedom, Long-Term Savings, Give) start empty. You fill
   them by logging a **deposit** when you set money aside, and log a **withdrawal** when you
-  spend from them. The card shows what you saved this month against that month's goal (the
+  take money out of savings to spend it. Spending the month's leftover instead is a regular
+  expense in a spending jar. The card shows what you saved this month against that month's goal (the
   month's allocation), plus the jar's running balance. A green **goal met** badge appears
-  once you reach the goal.
+  once you reach the goal. Tick **Extra money** on a deposit when the money didn't come from
+  your budget (a gift, cash on hand): it fills the jar and raises Account balance, but doesn't
+  count toward the month's sweep.
 
 In **All time**, spending jars show lifetime remaining and accumulating jars show their total
 balance against the lifetime goal.
@@ -67,6 +70,9 @@ A strip of stats sits above the tabs, all following the selected scope:
 - **Account balance** — your received income minus all expenses, carried forward through the
   end of the viewed month. Deposits don't change it (they move money between your own jars);
   withdrawals do (see the caveat below). Turns red if negative.
+- **Left to sweep** — the month's budget minus spending-jar spending minus deposits made from
+  the budget. Sweep leftovers into your savings jars until it reads **$0.00 ✓** and the month is
+  closed. Withdrawals and extra deposits don't affect it.
 - **Credit card total** — sum of card spending; tap it to expand a per-card breakdown.
 
 ## Why it's built the way it is

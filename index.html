@@ -92,6 +92,10 @@
   .clearchip:hover{border-color:var(--ink);}
   .actsum{font-size:12.5px;color:var(--muted);margin:-4px 0 6px;}
   .jar.neg .jbal{color:var(--danger);}
+  .stat .big.zero{color:var(--good);}
+  .checkrow{display:flex;align-items:flex-start;gap:10px;font-size:13.5px;font-weight:600;color:var(--ink);cursor:pointer;margin:0;}
+  .checkrow input{width:20px;height:20px;min-height:0;margin-top:1px;flex:none;accent-color:var(--ink);}
+  .checkrow .opt{display:block;font-size:12px;}
 
   .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
     box-shadow:var(--shadow);padding:16px;margin-bottom:14px;}
@@ -192,6 +196,7 @@
       <div class="stat"><div class="lbl">Total spending</div><div class="big num" id="sumSpend">$0</div></div>
       <div class="stat"><div class="lbl">Total accumulating</div><div class="big num" id="sumAccum">$0</div></div>
       <div class="stat"><div class="lbl">Account balance</div><div class="big num" id="acctBal">$0</div></div>
+      <div class="stat"><div class="lbl">Left to sweep</div><div class="big num" id="leftSweep">$0</div></div>
       <div class="stat statbtn" id="cardStat" role="button" tabindex="0" aria-expanded="false">
         <div class="lbl">Credit card total <span class="caret" id="cardCaret">▾</span></div>
         <div class="big num" id="sumCards">$0</div>
@@ -302,6 +307,8 @@
       <div class="field"><label for="expNote">Note</label><input id="expNote" type="text" placeholder="Groceries"></div>
       <div class="field"><label for="expDate">Date</label><input id="expDate" type="date"></div>
     </div>
+    <div class="field" id="extraField"><label class="checkrow"><input type="checkbox" id="expExtra">
+      <span>Extra money<span class="opt">Not from my budget, e.g. a gift or cash on hand. Adds to your account balance and doesn't count toward this month's sweep.</span></span></label></div>
     <div class="field" id="paidField"><label for="expPaid">Paid with</label>
       <select id="expPaid"><option>Cash / Debit</option><option>Credit card</option></select></div>
     <div class="field" id="cardNameField"><label for="expCard">Credit card name</label>
@@ -356,6 +363,7 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const today=()=>new Date().toISOString().slice(0,10);
 const totalIncome=()=>state.income.reduce((s,i)=>s+(+i.amount||0),0);
 const isDep=e=>e.kind==="deposit";
+const isExtra=e=>isDep(e)&&!!e.extra; // deposit of money from outside the budget
 // money spent (deposits are transfers between your own buckets, not spending)
 const spentAmt=e=>isDep(e)?0:(+e.amount||0);
 // effect on an accumulating jar: deposits fill it, withdrawals empty it
@@ -480,7 +488,21 @@ function accountBalance(){
   const incExp=e=>allTime||ym(e.date)<=viewMonth;
   const inc=state.income.filter(incInc).reduce((s,i)=>s+(+i.amount||0),0);
   const exp=state.expenses.filter(incExp).reduce((s,e)=>s+spentAmt(e),0);
-  return inc-exp;
+  const extra=state.expenses.filter(e=>isExtra(e)&&incExp(e)).reduce((s,e)=>s+(+e.amount||0),0);
+  return inc-exp+extra;
+}
+// Left to sweep = the scope's budget minus spending from spending jars minus budget-funded deposits.
+// Zero means every dollar of the month was spent or moved to savings. Withdrawals (spent from savings)
+// and extra deposits (outside money) don't come from the month's budget, so they don't count.
+function leftToSweep(){
+  const spendIds=new Set(state.jars.filter(j=>j.type==="spend").map(j=>j.id));
+  let out=0;
+  state.expenses.filter(e=>inScope(e.date)).forEach(e=>{
+    if(isDep(e)){if(!e.extra)out+=(+e.amount||0);}
+    else if(spendIds.has(e.jarId))out+=(+e.amount||0);
+  });
+  const pctSum=state.jars.reduce((s,j)=>s+(+j.pct||0),0);
+  return fundingIncome()*pctSum/100-out;
 }
 // Totals of credit-card spending in scope, grouped by card name (case-insensitive, trimmed).
 function cardTotals(){
@@ -499,6 +521,10 @@ function renderRail(){
   const balEl=document.getElementById("acctBal");
   balEl.textContent=fmt.format(bal);
   balEl.classList.toggle("neg",bal<-0.005);
+  const sw=leftToSweep(),swEl=document.getElementById("leftSweep");
+  const swZero=Math.abs(sw)<0.05; // a few cents of rounding from splitting paychecks across days counts as closed
+  swEl.textContent=swZero?"$0.00 ✓":fmt.format(sw);
+  swEl.classList.toggle("zero",swZero);
   const cards=cardTotals();
   document.getElementById("sumCards").textContent=fmt.format(cards.reduce((s,c)=>s+c.total,0));
   const bd=document.getElementById("cardBreakdown");
@@ -560,7 +586,7 @@ function renderExpList(){
   items.forEach(e=>{
     const j=jarById(e.jarId)||{name:"—",color:"#999"};
     const dep=isDep(e);
-    const pw=dep?"Deposit":(e.paidWith==="Credit card"?((e.cardName&&e.cardName.trim())||"Credit card"):e.paidWith);
+    const pw=dep?(e.extra?"Deposit · extra":"Deposit"):(e.paidWith==="Credit card"?((e.cardName&&e.cardName.trim())||"Credit card"):e.paidWith);
     const row=document.createElement("div");row.className="row";
     const eamt=+e.amount||0;const refund=dep||eamt<0;
     row.innerHTML=`<div class="meta">
@@ -658,6 +684,7 @@ function openExp(exp){
     else if(pj&&pj.type==="accumulate")kind="withdrawal";
     else kind=(+exp.amount<0)?"refund":"expense";
   }
+  document.getElementById("expExtra").checked=!!(exp&&exp.extra);
   setExpKind(kind);
   const chips=document.getElementById("jarChips");chips.innerHTML="";
   state.jars.forEach(j=>{
@@ -690,9 +717,10 @@ function setExpKind(kind){
   });
   const noun=kind;
   document.getElementById("expHint").innerHTML=acc
-    ? "Deposits fill an accumulating jar and don't count as spending. Log a <b>withdrawal</b> when you spend money from the jar."
+    ? "Deposits fill an accumulating jar and don't count as spending. Log a <b>withdrawal</b> when you take money out of savings (for example, moving it from your savings account) to spend it. Spending this month's leftover instead? Log it as an expense in a spending jar."
     : "Log every purchase once — card or cash. Never log a credit-card <b>bill payment</b> here; those purchases are already counted.";
   document.getElementById("paidField").style.display=kind==="deposit"?"none":"block";
+  document.getElementById("extraField").style.display=kind==="deposit"?"block":"none";
   updateCardField();
   document.getElementById("expTitle").textContent=(editingExpId?"Edit ":"Add ")+noun;
   document.getElementById("saveExp").textContent=editingExpId?"Save changes":("Save "+noun);
@@ -724,10 +752,10 @@ document.getElementById("saveExp").onclick=()=>{
     paidWith:paidWith,
     cardName:paidWith==="Credit card"?document.getElementById("expCard").value.trim():""
   };
-  if(dep)fields.kind="deposit";
+  if(dep){fields.kind="deposit";fields.extra=document.getElementById("expExtra").checked;}
   if(editingExpId){
     const ex=state.expenses.find(x=>x.id===editingExpId);
-    if(ex){Object.assign(ex,fields);if(!dep)delete ex.kind;}
+    if(ex){Object.assign(ex,fields);if(!dep){delete ex.kind;delete ex.extra;}}
   }else{
     state.expenses.push({id:uid(),...fields});
   }
