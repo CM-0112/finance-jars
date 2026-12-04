@@ -65,8 +65,7 @@ the add button opens with it preselected (and reads **Add savings** for accumula
 A strip of stats sits above the tabs, all following the selected scope:
 
 - **Income to allocate** — last month's earnings feeding this month (or total income, in All time).
-- **Total spending** and **Total accumulating** — spent across spending jars, and net-saved
-  into accumulating jars, for the scope.
+- **Total spending** — spent across spending jars, for the scope.
 - **Account balance** — your received income minus all expenses, carried forward through the
   end of the viewed month. Deposits don't change it (they move money between your own jars);
   withdrawals do (see the caveat below). Turns red if negative.
