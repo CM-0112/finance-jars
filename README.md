@@ -11,16 +11,17 @@ commit to the main branch redeploys the site automatically.
 
 ## The six jars
 
-| Jar | Default | What it's for |
+| Jar | Type | What it's for |
 | --- | --- | --- |
-| Necessities | 50% | Rent, food, bills, transport |
-| Financial Freedom | 10% | Investing only — never spent |
-| Long-Term Savings | 10% | Big future purchases, reserves |
-| Education | 10% | Courses, books, skills |
-| Play | 10% | Guilt-free fun money |
-| Give | 10% | Charity and causes |
+| Necessities | Spending | Rent, food, bills, transport |
+| Financial Freedom | Accumulating | Investing only, never spent |
+| Long-Term Savings | Accumulating | Big future purchases, reserves |
+| Education | Spending | Courses, books, skills |
+| Play | Spending | Guilt-free fun money |
+| Give | Spending | Charity and causes |
 
-The percentages are a starting point, not a rule — every one is editable.
+Every jar starts at 0%. Set your own split in Settings; income is allocated once the jars
+total 100%. **Reset jars** in Settings returns to these six jars at 0%.
 
 ## How income funds your months
 
