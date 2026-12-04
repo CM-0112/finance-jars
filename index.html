@@ -91,7 +91,7 @@
     font:inherit;font-size:12.5px;font-weight:700;color:var(--ink);cursor:pointer;flex:none;min-height:32px;}
   .clearchip:hover{border-color:var(--ink);}
   .actsum{font-size:12.5px;color:var(--muted);margin:-4px 0 6px;}
-  .row.alloc .amt{color:var(--good);}
+  .jar.neg .jbal{color:var(--danger);}
 
   .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
     box-shadow:var(--shadow);padding:16px;margin-bottom:14px;}
@@ -289,10 +289,12 @@
 <div class="scrim" id="expScrim">
   <div class="sheet" role="dialog" aria-modal="true" aria-label="Add expense">
     <h2 id="expTitle">Add expense</h2>
-    <div class="hint">Log every purchase once — card or cash. Never log a credit-card <b>bill payment</b> here; those purchases are already counted.</div>
+    <div class="hint" id="expHint">Log every purchase once — card or cash. Never log a credit-card <b>bill payment</b> here; those purchases are already counted.</div>
     <div class="segmented" id="expKindToggle">
       <button type="button" class="seg" data-kind="expense" aria-pressed="true">Expense</button>
       <button type="button" class="seg" data-kind="refund" aria-pressed="false">Refund</button>
+      <button type="button" class="seg" data-kind="deposit" aria-pressed="false" hidden>Deposit</button>
+      <button type="button" class="seg" data-kind="withdrawal" aria-pressed="false" hidden>Withdrawal</button>
     </div>
     <div class="field"><input id="expAmt" class="bignum num" type="number" inputmode="decimal" min="0" step="0.01" placeholder="$0.00" aria-label="Amount"></div>
     <div class="field"><label>Which jar?</label><div class="chips" id="jarChips"></div></div>
@@ -300,7 +302,7 @@
       <div class="field"><label for="expNote">Note</label><input id="expNote" type="text" placeholder="Groceries"></div>
       <div class="field"><label for="expDate">Date</label><input id="expDate" type="date"></div>
     </div>
-    <div class="field"><label for="expPaid">Paid with</label>
+    <div class="field" id="paidField"><label for="expPaid">Paid with</label>
       <select id="expPaid"><option>Cash / Debit</option><option>Credit card</option></select></div>
     <div class="field" id="cardNameField"><label for="expCard">Credit card name</label>
       <input id="expCard" type="text" placeholder="e.g. Amex"></div>
@@ -326,7 +328,19 @@ function load(){
   try{const raw=localStorage.getItem(KEY);if(raw)return JSON.parse(raw);}
   catch(e){flagNoStore();}
   if(memFallback)return memFallback;
-  return {jars:structuredClone(DEFAULTS),income:[],expenses:[]};
+  return {v:2,jars:structuredClone(DEFAULTS),income:[],expenses:[]};
+}
+// v2: accumulating jars start empty and fill with deposits (kind:"deposit", positive amount).
+// Older data stored money put into an accumulating jar as a negative expense; convert those once.
+function migrate(st){
+  if((st.v||1)>=2)return false;
+  const acc=new Set(st.jars.filter(j=>j.type==="accumulate").map(j=>j.id));
+  st.expenses.forEach(e=>{
+    if(!e.kind&&acc.has(e.jarId)&&(+e.amount||0)<0){
+      e.kind="deposit";e.amount=Math.abs(+e.amount);e.paidWith="";e.cardName="";
+    }
+  });
+  st.v=2;return true;
 }
 function save(){
   try{localStorage.setItem(KEY,JSON.stringify(state));}
@@ -335,12 +349,17 @@ function save(){
 function flagNoStore(){document.getElementById("storebar").style.display="block";}
 
 let state=load();
+if(migrate(state))save();
 const fmt=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2});
 const fmt0=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0});
 const uid=()=>Math.random().toString(36).slice(2,9);
 const today=()=>new Date().toISOString().slice(0,10);
 const totalIncome=()=>state.income.reduce((s,i)=>s+(+i.amount||0),0);
-const spentFor=id=>state.expenses.filter(e=>e.jarId===id).reduce((s,e)=>s+(+e.amount||0),0);
+const isDep=e=>e.kind==="deposit";
+// money spent (deposits are transfers between your own buckets, not spending)
+const spentAmt=e=>isDep(e)?0:(+e.amount||0);
+// effect on an accumulating jar: deposits fill it, withdrawals empty it
+const jarDelta=e=>isDep(e)?(+e.amount||0):-(+e.amount||0);
 const jarById=id=>state.jars.find(j=>j.id===id);
 
 function hexA(hex,a){const n=parseInt(hex.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`;}
@@ -391,9 +410,9 @@ function renderDash(){
   let totalSpend=0,totalAccum=0;
   state.jars.forEach(j=>{
     const alloc=scopeIncome*(j.pct/100);
-    const spent=state.expenses.filter(e=>e.jarId===j.id&&inScope(e.date)).reduce((s,e)=>s+(+e.amount||0),0);
-    if(j.type==="spend"){totalSpend+=spent;}else{totalAccum+=(alloc-spent);}
-    let headline,sub,fill,over=false,goalMet=false;
+    const mine=state.expenses.filter(e=>e.jarId===j.id);
+    const spent=mine.filter(e=>inScope(e.date)).reduce((s,e)=>s+spentAmt(e),0);
+    let headline,sub,sub2="",fill,over=false,neg=false,goalMet=false;
     if(j.type==="spend"){
       // spending jars (any scope): budget remaining
       const bal=alloc-spent;
@@ -401,18 +420,24 @@ function renderDash(){
       fill=alloc>0?clamp(bal/alloc):0;
       headline=fmt.format(bal);
       sub=`${fmt.format(spent)} of ${fmt.format(alloc)} used`;
+      totalSpend+=spent;
     }else{
-      // accumulating jars (any scope): savings goal = that period's allocation
-      const bal=alloc-spent;                 // saved this period (allocation minus withdrawals)
-      over=bal<-0.005;
-      fill=alloc>0?clamp(bal/alloc):0;
-      headline=fmt.format(bal);
-      sub=`of ${fmt.format(alloc)} goal`+(spent>0?` · ${fmt.format(spent)} withdrawn`:``);
-      goalMet=alloc>0&&bal>=alloc-0.005;
+      // accumulating jars start empty: saved = deposits minus withdrawals; goal = that period's allocation
+      const saved=mine.filter(e=>inScope(e.date)).reduce((s,e)=>s+jarDelta(e),0);
+      neg=saved<-0.005;
+      fill=alloc>0?clamp(saved/alloc):0;
+      headline=fmt.format(saved);
+      sub=`of ${fmt.format(alloc)} ${allTime?"total goal":"goal"}`;
+      if(!allTime){
+        const balance=mine.filter(e=>ym(e.date)<=viewMonth).reduce((s,e)=>s+jarDelta(e),0);
+        sub2=`Balance ${fmt.format(balance)}`;
+      }
+      goalMet=alloc>0&&saved>=alloc-0.005;
+      totalAccum+=saved;
     }
     const card=document.createElement("div");
     const sel=filtering&&j.id===jarFilter;
-    card.className="jar"+(over?" over":"")+(allTime?"":" pick")+(sel?" sel":"");
+    card.className="jar"+(over?" over":"")+(neg?" neg":"")+(allTime?"":" pick")+(sel?" sel":"");
     card.style.setProperty("--jc",j.color);
     if(!allTime){
       card.setAttribute("role","button");card.tabIndex=0;
@@ -421,7 +446,7 @@ function renderDash(){
       card.onclick=()=>setJarFilter(j.id);
       card.onkeydown=ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();setJarFilter(j.id);}};
     }
-    const target=over?0:fill*100;
+    const target=(over||neg)?0:fill*100;
     card.innerHTML=`
       <div class="liquid" style="height:0%;background:${hexA(j.color,.16)}">
         <span style="position:absolute;top:0;left:0;right:0;height:3px;background:${j.color};opacity:.85"></span>
@@ -433,6 +458,7 @@ function renderDash(){
       <div>
         <div class="jbal num">${headline}</div>
         <div class="jsub num">${sub}</div>
+        ${sub2?`<div class="jsub num">${sub2}</div>`:""}
         ${over?'<span class="flag">over budget</span>':(goalMet?'<span class="flag good">goal met</span>':'')}
       </div>`;
     grid.appendChild(card);
@@ -441,6 +467,8 @@ function renderDash(){
   });
   document.getElementById("sumSpend").textContent=fmt.format(totalSpend);
   document.getElementById("sumAccum").textContent=fmt.format(totalAccum);
+  const fj=(!allTime&&jarFilter)?jarById(jarFilter):null;
+  document.getElementById("fab").textContent=(fj&&fj.type==="accumulate")?"+ Add savings":"+ Add expense";
   renderRail();
   const ap=document.getElementById("activityPanel");
   if(allTime){ap.style.display="none";}
@@ -451,13 +479,13 @@ function accountBalance(){
   const incInc=i=>allTime||ym(i.date)<=viewMonth;
   const incExp=e=>allTime||ym(e.date)<=viewMonth;
   const inc=state.income.filter(incInc).reduce((s,i)=>s+(+i.amount||0),0);
-  const exp=state.expenses.filter(incExp).reduce((s,e)=>s+(+e.amount||0),0);
+  const exp=state.expenses.filter(incExp).reduce((s,e)=>s+spentAmt(e),0);
   return inc-exp;
 }
 // Totals of credit-card spending in scope, grouped by card name (case-insensitive, trimmed).
 function cardTotals(){
   const map={};
-  state.expenses.filter(e=>e.paidWith==="Credit card"&&inScope(e.date)).forEach(e=>{
+  state.expenses.filter(e=>!isDep(e)&&e.paidWith==="Credit card"&&inScope(e.date)).forEach(e=>{
     const raw=(e.cardName||"").trim()||"Credit card";
     const key=raw.toLowerCase();
     if(!map[key])map[key]={name:raw,total:0};
@@ -499,16 +527,22 @@ function renderExpList(){
   document.getElementById("actTitle").textContent=fj?`${fj.name} · ${shortMonth(viewMonth)}`:"Recent activity";
   const clr=document.getElementById("clearFilter");clr.hidden=!fj;clr.onclick=()=>setJarFilter(null);
   const sumEl=document.getElementById("actSum");
-  if(fj&&all.length){
+  if(fj&&fj.type==="accumulate"){
+    const dep=all.filter(isDep).reduce((s,e)=>s+(+e.amount||0),0);
+    const wd=all.filter(e=>!isDep(e)).reduce((s,e)=>s+(+e.amount||0),0);
+    const n=all.length;
+    const parts=[];
+    if(n)parts.push(`${n} ${n===1?"entry":"entries"}`);
+    if(dep>0.005)parts.push(`${fmt.format(dep)} deposited`);
+    if(Math.abs(wd)>0.005)parts.push(`${fmt.format(wd)} withdrawn`);
+    parts.push(`goal ${fmt.format(fundingIncome()*(fj.pct/100))}`);
+    sumEl.textContent=parts.join(" · ");sumEl.hidden=false;
+  }else if(fj&&all.length){
     const pos=all.filter(e=>+e.amount>0).reduce((s,e)=>s+(+e.amount||0),0);
     const neg=all.filter(e=>+e.amount<0).reduce((s,e)=>s-(+e.amount||0),0);
     const n=all.length;
     const parts=[`${n} ${n===1?"entry":"entries"}`];
-    if(fj.type==="accumulate"){
-      // positive entries take money out of the jar, negative ones put money in
-      if(pos>0.005)parts.push(`${fmt.format(pos)} withdrawn`);
-      if(neg>0.005)parts.push(`${fmt.format(neg)} deposited`);
-    }else{
+    {
       let t=`${fmt.format(pos-neg)} spent`;
       if(neg>0.005)t+=` (after ${fmt.format(neg)} refunded)`;
       parts.push(t);
@@ -516,31 +550,21 @@ function renderExpList(){
     sumEl.textContent=parts.join(" · ");sumEl.hidden=false;
   }else{sumEl.hidden=true;}
   box.innerHTML="";
-  // accumulating jar: display-only row showing this month's allocation (not stored)
-  if(fj&&fj.type==="accumulate"){
-    const alloc=fundingIncome()*(fj.pct/100);
-    const r=document.createElement("div");r.className="row alloc";
-    r.innerHTML=`<div class="meta">
-        <div class="t"><span class="dot" style="background:${fj.color}"></span>Allocated from income</div>
-        <div class="s">${fj.pct}% of ${monthLabel(shiftMonth(viewMonth,-1))} earnings</div>
-      </div>
-      <span class="amt num" style="margin-right:6px">+${fmt.format(alloc)}</span>`;
-    box.appendChild(r);
-  }
   if(!all.length){
     box.insertAdjacentHTML("beforeend",fj
-      ?`<div class="empty">No ${escapeHtml(fj.name)} activity in ${monthLabel(viewMonth)}.</div>`
+      ?`<div class="empty">No ${escapeHtml(fj.name)} activity in ${monthLabel(viewMonth)}.${fj.type==="accumulate"?" Tap “Add savings” to log a deposit.":""}</div>`
       :`<div class="empty">No expenses ${allTime?"yet":"in "+monthLabel(viewMonth)}. Tap “Add expense” to start.</div>`);
     more.innerHTML="";return;
   }
   const items=showAllExp?all:all.slice(0,8);
   items.forEach(e=>{
     const j=jarById(e.jarId)||{name:"—",color:"#999"};
-    const pw=e.paidWith==="Credit card"?((e.cardName&&e.cardName.trim())||"Credit card"):e.paidWith;
+    const dep=isDep(e);
+    const pw=dep?"Deposit":(e.paidWith==="Credit card"?((e.cardName&&e.cardName.trim())||"Credit card"):e.paidWith);
     const row=document.createElement("div");row.className="row";
-    const eamt=+e.amount||0;const refund=eamt<0;
+    const eamt=+e.amount||0;const refund=dep||eamt<0;
     row.innerHTML=`<div class="meta">
-        <div class="t"><span class="dot" style="background:${j.color}"></span>${escapeHtml(e.note||j.name)}</div>
+        <div class="t"><span class="dot" style="background:${j.color}"></span>${escapeHtml(e.note||(dep?"Deposit":j.name))}</div>
         <div class="s">${escapeHtml(j.name)} · ${e.date||""}${pw?(" · "+escapeHtml(pw)):""}</div>
       </div>
       <div style="display:flex;align-items:center;gap:2px;">
@@ -553,7 +577,7 @@ function renderExpList(){
     box.appendChild(row);
   });
   if(all.length>8){
-    more.innerHTML=`<button class="btn ghost tiny" id="toggleAll" style="margin-top:12px;width:100%;">${showAllExp?"Show less":("Show all "+all.length+(fj?" "+escapeHtml(fj.name):"")+" expenses")}</button>`;
+    more.innerHTML=`<button class="btn ghost tiny" id="toggleAll" style="margin-top:12px;width:100%;">${showAllExp?"Show less":("Show all "+all.length+(fj?" "+escapeHtml(fj.name):"")+" entries")}</button>`;
     document.getElementById("toggleAll").onclick=()=>{showAllExp=!showAllExp;renderExpList();};
   }else{more.innerHTML="";}
 }
@@ -625,31 +649,51 @@ function openExp(exp){
   document.getElementById("expAmt").value=exp?Math.abs(+exp.amount||0):"";
   document.getElementById("expNote").value=exp?(exp.note||""):"";
   document.getElementById("expDate").value=exp?(exp.date||today()):today();
-  document.getElementById("expPaid").value=exp?(exp.paidWith||"Credit card"):"Credit card";
+  document.getElementById("expPaid").value=(exp&&exp.paidWith)||"Credit card";
   document.getElementById("expCard").value=exp?(exp.cardName||""):"";
-  updateCardField();
-  setExpKind(exp&&(+exp.amount<0)?"refund":"expense");
+  const pj=jarById(pickedJar);
+  let kind=defaultKind(pj);
+  if(exp){
+    if(isDep(exp))kind="deposit";
+    else if(pj&&pj.type==="accumulate")kind="withdrawal";
+    else kind=(+exp.amount<0)?"refund":"expense";
+  }
+  setExpKind(kind);
   const chips=document.getElementById("jarChips");chips.innerHTML="";
   state.jars.forEach(j=>{
     const b=document.createElement("button");b.className="chip";b.type="button";
     b.setAttribute("aria-pressed",j.id===pickedJar);
     b.innerHTML=`<span class="dot" style="background:${j.color}"></span>${escapeHtml(j.name)}`;
-    b.onclick=()=>{pickedJar=j.id;[...chips.children].forEach(c=>c.setAttribute("aria-pressed","false"));b.setAttribute("aria-pressed","true");};
+    b.onclick=()=>{
+      const prevType=jarById(pickedJar)?.type;
+      pickedJar=j.id;[...chips.children].forEach(c=>c.setAttribute("aria-pressed","false"));b.setAttribute("aria-pressed","true");
+      if(j.type!==prevType)setExpKind(defaultKind(j)); // switch Expense/Refund <-> Deposit/Withdrawal
+    };
     chips.appendChild(b);
   });
   document.getElementById("expScrim").classList.add("open");
   setTimeout(()=>document.getElementById("expAmt").focus(),120);
 }
 function closeExp(){document.getElementById("expScrim").classList.remove("open");editingExpId=null;}
+function defaultKind(j){return j&&j.type==="accumulate"?"deposit":"expense";}
 function updateCardField(){
   document.getElementById("cardNameField").style.display=
-    document.getElementById("expPaid").value==="Credit card"?"block":"none";
+    (expKind!=="deposit"&&document.getElementById("expPaid").value==="Credit card")?"block":"none";
 }
 document.getElementById("expPaid").onchange=updateCardField;
 function setExpKind(kind){
   expKind=kind;
-  document.querySelectorAll("#expKindToggle .seg").forEach(b=>b.setAttribute("aria-pressed",b.dataset.kind===kind));
-  const noun=kind==="refund"?"refund":"expense";
+  const acc=kind==="deposit"||kind==="withdrawal";
+  document.querySelectorAll("#expKindToggle .seg").forEach(b=>{
+    b.hidden=acc!==(b.dataset.kind==="deposit"||b.dataset.kind==="withdrawal");
+    b.setAttribute("aria-pressed",b.dataset.kind===kind);
+  });
+  const noun=kind;
+  document.getElementById("expHint").innerHTML=acc
+    ? "Deposits fill an accumulating jar and don't count as spending. Log a <b>withdrawal</b> when you spend money from the jar."
+    : "Log every purchase once — card or cash. Never log a credit-card <b>bill payment</b> here; those purchases are already counted.";
+  document.getElementById("paidField").style.display=kind==="deposit"?"none":"block";
+  updateCardField();
   document.getElementById("expTitle").textContent=(editingExpId?"Edit ":"Add ")+noun;
   document.getElementById("saveExp").textContent=editingExpId?"Save changes":("Save "+noun);
 }
@@ -671,7 +715,8 @@ document.getElementById("expScrim").onclick=e=>{if(e.target.id==="expScrim")clos
 document.getElementById("saveExp").onclick=()=>{
   const amt=parseFloat(document.getElementById("expAmt").value);
   if(!(amt>0)||!pickedJar){document.getElementById("expAmt").focus();return;}
-  const paidWith=document.getElementById("expPaid").value;
+  const dep=expKind==="deposit";
+  const paidWith=dep?"":document.getElementById("expPaid").value;
   const fields={
     date:document.getElementById("expDate").value||today(),
     jarId:pickedJar,amount:expKind==="refund"?-amt:amt,
@@ -679,9 +724,10 @@ document.getElementById("saveExp").onclick=()=>{
     paidWith:paidWith,
     cardName:paidWith==="Credit card"?document.getElementById("expCard").value.trim():""
   };
+  if(dep)fields.kind="deposit";
   if(editingExpId){
     const ex=state.expenses.find(x=>x.id===editingExpId);
-    if(ex)Object.assign(ex,fields);
+    if(ex){Object.assign(ex,fields);if(!dep)delete ex.kind;}
   }else{
     state.expenses.push({id:uid(),...fields});
   }
@@ -788,6 +834,7 @@ document.getElementById("importFile").onchange=(e)=>{
       : "Import this backup into this browser?";
     if(!confirm(msg))return;
     state={
+      v:data.v||1,
       jars:data.jars.map((j,i)=>({
         id:j.id||uid(),name:j.name||"Jar",pct:Math.max(0,+j.pct||0),
         type:j.type==="accumulate"?"accumulate":"spend",
@@ -796,6 +843,7 @@ document.getElementById("importFile").onchange=(e)=>{
       income:data.income,
       expenses:data.expenses
     };
+    migrate(state);
     save();renderSettings();renderIncome();renderDash();
     alert(`Imported ${state.income.length} income and ${state.expenses.length} expense entries.`);
   };

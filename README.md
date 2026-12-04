@@ -45,12 +45,17 @@ month. Switching scope is only a lens — it never changes your data.
 In the **month view**, every jar resets each month:
 
 - **Spending jars** (Necessities, Education, Play) show what's left to spend this month.
-- **Accumulating jars** (Financial Freedom, Long-Term Savings, Give) show progress toward
-  that month's savings goal (the month's allocation), with a green **goal met** badge when
-  you don't dip in.
+- **Accumulating jars** (Financial Freedom, Long-Term Savings, Give) start empty. You fill
+  them by logging a **deposit** when you set money aside, and log a **withdrawal** when you
+  spend from them. The card shows what you saved this month against that month's goal (the
+  month's allocation), plus the jar's running balance. A green **goal met** badge appears
+  once you reach the goal.
 
-In **All time**, jars show the cumulative picture (lifetime remaining, or accumulated
-balance against the lifetime goal).
+In **All time**, spending jars show lifetime remaining and accumulating jars show their total
+balance against the lifetime goal.
+
+**Tap a jar** to filter Recent activity to that jar for the month. While a jar is selected,
+the add button opens with it preselected (and reads **Add savings** for accumulating jars).
 
 ## The dashboard totals
 
@@ -60,7 +65,8 @@ A strip of stats sits above the tabs, all following the selected scope:
 - **Total spending** and **Total accumulating** — spent across spending jars, and net-saved
   into accumulating jars, for the scope.
 - **Account balance** — your received income minus all expenses, carried forward through the
-  end of the viewed month (see the caveat below). Turns red if negative.
+  end of the viewed month. Deposits don't change it (they move money between your own jars);
+  withdrawals do (see the caveat below). Turns red if negative.
 - **Credit card total** — sum of card spending; tap it to expand a per-card breakdown.
 
 ## Why it's built the way it is
