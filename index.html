@@ -194,7 +194,6 @@
     <div class="stats" id="statsRow">
       <div class="stat"><div class="lbl" id="incomeLbl">Income to allocate</div><div class="big num" id="sumIncome">$0</div></div>
       <div class="stat"><div class="lbl">Total spending</div><div class="big num" id="sumSpend">$0</div></div>
-      <div class="stat"><div class="lbl">Total accumulating</div><div class="big num" id="sumAccum">$0</div></div>
       <div class="stat"><div class="lbl">Account balance</div><div class="big num" id="acctBal">$0</div></div>
       <div class="stat"><div class="lbl">Left to sweep</div><div class="big num" id="leftSweep">$0</div></div>
       <div class="stat statbtn" id="cardStat" role="button" tabindex="0" aria-expanded="false">
@@ -415,7 +414,7 @@ function renderDash(){
   if(jarFilter&&!jarById(jarFilter))jarFilter=null;
   const filtering=!allTime&&!!jarFilter;
   grid.classList.toggle("filtering",filtering);
-  let totalSpend=0,totalAccum=0;
+  let totalSpend=0;
   state.jars.forEach(j=>{
     const alloc=scopeIncome*(j.pct/100);
     const mine=state.expenses.filter(e=>e.jarId===j.id);
@@ -441,7 +440,6 @@ function renderDash(){
         sub2=`Balance ${fmt.format(balance)}`;
       }
       goalMet=alloc>0&&saved>=alloc-0.005;
-      totalAccum+=saved;
     }
     const card=document.createElement("div");
     const sel=filtering&&j.id===jarFilter;
@@ -474,7 +472,6 @@ function renderDash(){
     requestAnimationFrame(()=>{liq.style.height=target+"%";});
   });
   document.getElementById("sumSpend").textContent=fmt.format(totalSpend);
-  document.getElementById("sumAccum").textContent=fmt.format(totalAccum);
   const fj=(!allTime&&jarFilter)?jarById(jarFilter):null;
   document.getElementById("fab").textContent=(fj&&fj.type==="accumulate")?"+ Add savings":"+ Add expense";
   renderRail();
