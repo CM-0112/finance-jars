@@ -717,7 +717,7 @@ function setExpKind(kind){
   });
   const noun=kind;
   document.getElementById("expHint").innerHTML=acc
-    ? "Deposits fill an accumulating jar and don't count as spending. Log a <b>withdrawal</b> when you take money out of savings (for example, moving it from Ally) to spend it. Spending this month's leftover instead? Log it as an expense in a spending jar."
+    ? "Deposits fill an accumulating jar and don't count as spending. Log a <b>withdrawal</b> when you take money out of savings (for example, moving it from your savings account) to spend it. Spending this month's leftover instead? Log it as an expense in a spending jar."
     : "Log every purchase once — card or cash. Never log a credit-card <b>bill payment</b> here; those purchases are already counted.";
   document.getElementById("paidField").style.display=kind==="deposit"?"none":"block";
   document.getElementById("extraField").style.display=kind==="deposit"?"block":"none";
