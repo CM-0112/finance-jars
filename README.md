@@ -47,7 +47,8 @@ In the **month view**, every jar resets each month:
 - **Spending jars** (Necessities, Education, Play) show what's left to spend this month.
 - **Accumulating jars** (Financial Freedom, Long-Term Savings, Give) start empty. You fill
   them by logging a **deposit** when you set money aside, and log a **withdrawal** when you
-  spend from them. The card shows what you saved this month against that month's goal (the
+  take money out of savings to spend it. Spending the month's leftover instead is a regular
+  expense in a spending jar. The card shows what you saved this month against that month's goal (the
   month's allocation), plus the jar's running balance. A green **goal met** badge appears
   once you reach the goal. Tick **Extra money** on a deposit when the money didn't come from
   your budget (a gift, cash on hand): it fills the jar and raises Account balance, but doesn't
