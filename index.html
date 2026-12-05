@@ -317,17 +317,11 @@
   </div>
 </div>
 
-<script>
+<script type="module">
+// The money math lives in src/calc.js; this script draws the page and handles input.
+import * as calc from "./src/calc.js";
+import {DEFAULTS,isDep,ym,shiftMonth,migrate} from "./src/calc.js";
 const PALETTE=["#C9A227","#2A7F7A","#4C5BAE","#E0607E","#8E6BB0","#3E6B8C","#B5733B","#557A46"];
-// Default jars and suggested split. Every name, type and percentage stays editable.
-const DEFAULTS=[
-  {id:"ff",  name:"Financial Freedom", pct:10, type:"accumulate", color:"#C9A227"},
-  {id:"lts", name:"Long-Term Savings", pct:10, type:"accumulate", color:"#2A7F7A"},
-  {id:"edu", name:"Education",         pct:10, type:"spend",      color:"#4C5BAE"},
-  {id:"play",name:"Play",              pct:10, type:"spend",      color:"#E0607E"},
-  {id:"give",name:"Give",              pct:5,  type:"spend",      color:"#8E6BB0"},
-  {id:"nec", name:"Necessities",       pct:55, type:"spend",      color:"#3E6B8C"},
-];
 const KEY="sixjar.v1";
 let memFallback=null; // used when storage is blocked (e.g. chat preview)
 
@@ -336,18 +330,6 @@ function load(){
   catch(e){flagNoStore();}
   if(memFallback)return memFallback;
   return {v:2,jars:structuredClone(DEFAULTS),income:[],expenses:[]};
-}
-// v2: accumulating jars start empty and fill with deposits (kind:"deposit", positive amount).
-// Older data stored money put into an accumulating jar as a negative expense; convert those once.
-function migrate(st){
-  if((st.v||1)>=2)return false;
-  const acc=new Set(st.jars.filter(j=>j.type==="accumulate").map(j=>j.id));
-  st.expenses.forEach(e=>{
-    if(!e.kind&&acc.has(e.jarId)&&(+e.amount||0)<0){
-      e.kind="deposit";e.amount=Math.abs(+e.amount);e.paidWith="";e.cardName="";
-    }
-  });
-  st.v=2;return true;
 }
 function save(){
   try{localStorage.setItem(KEY,JSON.stringify(state));}
@@ -361,49 +343,24 @@ const fmt=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximum
 const fmt0=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0});
 const uid=()=>Math.random().toString(36).slice(2,9);
 const today=()=>new Date().toISOString().slice(0,10);
-const totalIncome=()=>state.income.reduce((s,i)=>s+(+i.amount||0),0);
-const isDep=e=>e.kind==="deposit";
-const isExtra=e=>isDep(e)&&!!e.extra; // deposit of money from outside the budget
-// money spent (deposits are transfers between your own buckets, not spending)
-const spentAmt=e=>isDep(e)?0:(+e.amount||0);
-// effect on an accumulating jar: deposits fill it, withdrawals empty it
-const jarDelta=e=>isDep(e)?(+e.amount||0):-(+e.amount||0);
 const jarById=id=>state.jars.find(j=>j.id===id);
 
 function hexA(hex,a){const n=parseInt(hex.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`;}
 
-const clamp=v=>Math.max(0,Math.min(1,v));
-const ym=d=>(d||"").slice(0,7);
 const thisYM=()=>today().slice(0,7);
 function monthLabel(m){const [y,mo]=m.split("-");return new Date(+y,+mo-1,1).toLocaleString("en-US",{month:"long",year:"numeric"});}
 function shortMonth(m){const [y,mo]=m.split("-");return new Date(+y,+mo-1,1).toLocaleString("en-US",{month:"short",year:"numeric"});}
-function shiftMonth(m,delta){const [y,mo]=m.split("-").map(Number);const d=new Date(y,mo-1+delta,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");}
-function parseDate(s){const p=(s||"").split("-").map(Number);return new Date(p[0],(p[1]||1)-1,p[2]||1);}
-// Portion of an income entry earned in calendar month targetYM, splitting the amount evenly across the days of its earned period (falls back to the received date when no valid period is set).
-function earnedInMonth(entry,targetYM){
-  const amt=+entry.amount||0;
-  let start,end;
-  if(entry.earnedStart&&entry.earnedEnd&&entry.earnedEnd>=entry.earnedStart){start=entry.earnedStart;end=entry.earnedEnd;}
-  else{start=end=entry.date;}
-  if(!start||!end)return 0;
-  const e=parseDate(end);let total=0,hit=0;
-  for(let d=parseDate(start);d<=e;d.setDate(d.getDate()+1)){
-    total++;
-    if(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")===targetYM)hit++;
-  }
-  return total>0?amt*hit/total:0;
-}
-// Income available to allocate in the current scope: all income (all time), or income earned in the previous month (a specific month funds the following month).
-function fundingIncome(){
-  if(allTime)return state.income.reduce((s,i)=>s+(+i.amount||0),0);
-  const prev=shiftMonth(viewMonth,-1);
-  return state.income.reduce((s,i)=>s+earnedInMonth(i,prev),0);
-}
 let allTime=false;
 let viewMonth=thisYM();
 let jarFilter=null; // id of the jar whose activity is shown in Recent activity (month view only, not saved)
 function setJarFilter(id){jarFilter=(jarFilter===id)?null:id;showAllExp=false;renderDash();}
-const inScope=d=>allTime||ym(d)===viewMonth;
+// The period being viewed, in the shape src/calc.js expects.
+const scope=()=>allTime?{allTime:true}:{allTime:false,month:viewMonth};
+const inScope=d=>calc.inScope(scope(),d);
+const fundingIncome=()=>calc.fundingIncome(state,scope());
+const accountBalance=()=>calc.accountBalance(state,scope());
+const leftToSweep=()=>calc.leftToSweep(state,scope());
+const cardTotals=()=>calc.cardTotals(state,scope());
 
 /* ---------- Dashboard ---------- */
 function renderDash(){
@@ -415,32 +372,22 @@ function renderDash(){
   if(jarFilter&&!jarById(jarFilter))jarFilter=null;
   const filtering=!allTime&&!!jarFilter;
   grid.classList.toggle("filtering",filtering);
-  let totalSpend=0;
   state.jars.forEach(j=>{
-    const alloc=scopeIncome*(j.pct/100);
-    const mine=state.expenses.filter(e=>e.jarId===j.id);
-    const spent=mine.filter(e=>inScope(e.date)).reduce((s,e)=>s+spentAmt(e),0);
-    let headline,sub,sub2="",fill,over=false,neg=false,goalMet=false;
-    if(j.type==="spend"){
+    const r=calc.jarSummary(state,scope(),j);
+    let headline,sub,sub2="",over=false,neg=false,goalMet=false;
+    const fill=r.fill;
+    if(r.type==="spend"){
       // spending jars (any scope): budget remaining
-      const bal=alloc-spent;
-      over=bal<-0.005;
-      fill=alloc>0?clamp(bal/alloc):0;
-      headline=fmt.format(bal);
-      sub=`${fmt.format(spent)} of ${fmt.format(alloc)} used`;
-      totalSpend+=spent;
+      over=r.over;
+      headline=fmt.format(r.remaining);
+      sub=`${fmt.format(r.spent)} of ${fmt.format(r.alloc)} used`;
     }else{
       // accumulating jars start empty: saved = deposits minus withdrawals; goal = that period's allocation
-      const saved=mine.filter(e=>inScope(e.date)).reduce((s,e)=>s+jarDelta(e),0);
-      neg=saved<-0.005;
-      fill=alloc>0?clamp(saved/alloc):0;
-      headline=fmt.format(saved);
-      sub=`of ${fmt.format(alloc)} ${allTime?"total goal":"goal"}`;
-      if(!allTime){
-        const balance=mine.filter(e=>ym(e.date)<=viewMonth).reduce((s,e)=>s+jarDelta(e),0);
-        sub2=`Balance ${fmt.format(balance)}`;
-      }
-      goalMet=alloc>0&&saved>=alloc-0.005;
+      neg=r.neg;
+      headline=fmt.format(r.saved);
+      sub=`of ${fmt.format(r.alloc)} ${allTime?"total goal":"goal"}`;
+      if(r.balance!==null)sub2=`Balance ${fmt.format(r.balance)}`;
+      goalMet=r.goalMet;
     }
     const card=document.createElement("div");
     const sel=filtering&&j.id===jarFilter;
@@ -472,46 +419,13 @@ function renderDash(){
     const liq=card.querySelector(".liquid");
     requestAnimationFrame(()=>{liq.style.height=target+"%";});
   });
-  document.getElementById("sumSpend").textContent=fmt.format(totalSpend);
+  document.getElementById("sumSpend").textContent=fmt.format(calc.totalSpending(state,scope()));
   const fj=(!allTime&&jarFilter)?jarById(jarFilter):null;
   document.getElementById("fab").textContent=(fj&&fj.type==="accumulate")?"+ Add savings":"+ Add expense";
   renderRail();
   const ap=document.getElementById("activityPanel");
   if(allTime){ap.style.display="none";}
   else{ap.style.display="";renderExpList();}
-}
-// Account balance = received income minus all expenses, carried forward through the end of the scope.
-function accountBalance(){
-  const incInc=i=>allTime||ym(i.date)<=viewMonth;
-  const incExp=e=>allTime||ym(e.date)<=viewMonth;
-  const inc=state.income.filter(incInc).reduce((s,i)=>s+(+i.amount||0),0);
-  const exp=state.expenses.filter(incExp).reduce((s,e)=>s+spentAmt(e),0);
-  const extra=state.expenses.filter(e=>isExtra(e)&&incExp(e)).reduce((s,e)=>s+(+e.amount||0),0);
-  return inc-exp+extra;
-}
-// Left to sweep = the scope's budget minus spending from spending jars minus budget-funded deposits.
-// Zero means every dollar of the month was spent or moved to savings. Withdrawals (spent from savings)
-// and extra deposits (outside money) don't come from the month's budget, so they don't count.
-function leftToSweep(){
-  const spendIds=new Set(state.jars.filter(j=>j.type==="spend").map(j=>j.id));
-  let out=0;
-  state.expenses.filter(e=>inScope(e.date)).forEach(e=>{
-    if(isDep(e)){if(!e.extra)out+=(+e.amount||0);}
-    else if(spendIds.has(e.jarId))out+=(+e.amount||0);
-  });
-  const pctSum=state.jars.reduce((s,j)=>s+(+j.pct||0),0);
-  return fundingIncome()*pctSum/100-out;
-}
-// Totals of credit-card spending in scope, grouped by card name (case-insensitive, trimmed).
-function cardTotals(){
-  const map={};
-  state.expenses.filter(e=>!isDep(e)&&e.paidWith==="Credit card"&&inScope(e.date)).forEach(e=>{
-    const raw=(e.cardName||"").trim()||"Credit card";
-    const key=raw.toLowerCase();
-    if(!map[key])map[key]={name:raw,total:0};
-    map[key].total+=(+e.amount||0);
-  });
-  return Object.values(map).sort((a,b)=>b.total-a.total);
 }
 let cardsOpen=false;
 function renderRail(){
@@ -520,7 +434,7 @@ function renderRail(){
   balEl.textContent=fmt.format(bal);
   balEl.classList.toggle("neg",bal<-0.005);
   const sw=leftToSweep(),swEl=document.getElementById("leftSweep");
-  const swZero=Math.abs(sw)<0.05; // a few cents of rounding from splitting paychecks across days counts as closed
+  const swZero=calc.isSwept(sw);
   swEl.textContent=swZero?"$0.00 ✓":fmt.format(sw);
   swEl.classList.toggle("zero",swZero);
   const cards=cardTotals();
