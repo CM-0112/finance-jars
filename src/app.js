@@ -3,6 +3,7 @@ import {renderDash} from "./dashboard.js";
 import {renderIncome} from "./income.js";
 import {renderSettings} from "./settings.js";
 import "./expense-sheet.js";
+import {accountsEnabled} from "./accounts.js";
 
 /* ---------- wiring ---------- */
 export function showTab(t){
@@ -11,4 +12,6 @@ export function showTab(t){
   if(t==="dash")renderDash();if(t==="income")renderIncome();if(t==="settings")renderSettings();
 }
 document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+// With accounts on, the sign-in screen covers the app until someone is signed in.
+if(accountsEnabled())import("./auth-screen.js").then(m=>m.startAuth());
 showTab("dash");

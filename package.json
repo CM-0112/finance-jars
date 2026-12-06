@@ -4,9 +4,12 @@
   "type": "module",
   "description": "Personal finance tracker. Static site; tests cover the money math in src/calc.js.",
   "scripts": {
-    "test": "vitest run"
+    "test": "vitest run",
+    "vendor": "node scripts/vendor-supabase.mjs"
   },
   "devDependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "esbuild": "^0.28.2",
     "vitest": "^5.1.2"
   }
 }
