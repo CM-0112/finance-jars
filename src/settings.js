@@ -89,7 +89,7 @@ document.getElementById("importFile").onchange=(e)=>{
     }
     const hasData=app.state.income.length||app.state.expenses.length;
     const msg=hasData
-      ? `Importing will REPLACE what's in this browser (${app.state.income.length} income and ${app.state.expenses.length} expense entries) with the backup. This can't be undone. Continue?`
+      ? `Importing will REPLACE ${document.body.classList.contains("signedin")?"your account's data":"what's in this browser"} (${app.state.income.length} income and ${app.state.expenses.length} expense entries) with the backup. This can't be undone. Continue?`
       : "Import this backup into this browser?";
     if(!confirm(msg))return;
     app.state={

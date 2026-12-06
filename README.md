@@ -162,6 +162,8 @@ the main branch republishes the site on Vercel within a minute.
 | `src/config.js` | The app's working name, the Supabase project address and public key, and the accounts switch |
 | `src/accounts.js` | The accounts switch and the Supabase connection |
 | `src/auth-screen.js` | Log in, create account, confirm email, forgot and new password |
+| `src/cloud.js` | Signed-in data: loads the account's data, saves each change, keeps devices in step, first-sign-in import |
+| `src/sync.js` | Converts between app data and database rows and works out what changed (tested in `tests/sync.test.js`) |
 | `src/vendor/supabase.js` | The Supabase library, bundled into one file by `npm run vendor` so nothing loads from another server |
 | `src/calc.js` | All money math as plain functions: income to allocate, jar balances, left to sweep, account balance, card totals, data migration |
 | `supabase/migrations/` | Database setup for accounts (Phase 2): tables, security rules so each account sees only its own rows, and the default jars a new account gets |

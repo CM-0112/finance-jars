@@ -11,10 +11,19 @@ function load(){
   if(memFallback)return memFallback;
   return {v:2,jars:structuredClone(DEFAULTS),income:[],expenses:[]};
 }
+// Signed in, saves go to the account instead (see src/cloud.js).
+let cloudSave=null;
+export function setCloudSave(fn){cloudSave=fn;}
 export function save(){
+  if(cloudSave)return cloudSave();
   try{localStorage.setItem(KEY,JSON.stringify(app.state));}
   catch(e){flagNoStore();memFallback=structuredClone(app.state);}
 }
+// What the app saved in this browser before accounts (used for the first-sign-in import).
+export function browserData(){
+  try{const raw=localStorage.getItem(KEY);return raw?JSON.parse(raw):null;}catch(e){return null;}
+}
+export const emptyState=()=>({v:2,jars:structuredClone(DEFAULTS),income:[],expenses:[]});
 function flagNoStore(){document.getElementById("storebar").style.display="block";}
 
 // Shared app state: your saved data plus what the screen is showing.
