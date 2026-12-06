@@ -161,6 +161,7 @@ the main branch republishes the site on Vercel within a minute.
 | `src/format.js` | Money and date formatting and small helpers |
 | `src/config.js` | The app's working name, in one place |
 | `src/calc.js` | All money math as plain functions: income to allocate, jar balances, left to sweep, account balance, card totals, data migration |
+| `supabase/migrations/` | Database setup for accounts (Phase 2): tables, security rules so each account sees only its own rows, and the default jars a new account gets |
 | `tests/calc.test.js` | Automated tests for `src/calc.js` |
 | `tests/fixtures/sample.json` | Made-up data the tests use. Never put real financial data in this repo; it is public. |
 
