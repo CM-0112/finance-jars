@@ -159,7 +159,10 @@ the main branch republishes the site on Vercel within a minute.
 | `src/income.js` | Income tab |
 | `src/settings.js` | Settings tab: jar editor, Reset jars, export, import, erase |
 | `src/format.js` | Money and date formatting and small helpers |
-| `src/config.js` | The app's working name, in one place |
+| `src/config.js` | The app's working name, the Supabase project address and public key, and the accounts switch |
+| `src/accounts.js` | The accounts switch and the Supabase connection |
+| `src/auth-screen.js` | Log in, create account, confirm email, forgot and new password |
+| `src/vendor/supabase.js` | The Supabase library, bundled into one file by `npm run vendor` so nothing loads from another server |
 | `src/calc.js` | All money math as plain functions: income to allocate, jar balances, left to sweep, account balance, card totals, data migration |
 | `supabase/migrations/` | Database setup for accounts (Phase 2): tables, security rules so each account sees only its own rows, and the default jars a new account gets |
 | `tests/calc.test.js` | Automated tests for `src/calc.js` |
@@ -178,6 +181,15 @@ npm test
 ```
 
 The tests also run automatically on every pull request.
+
+## Accounts (in progress)
+
+Accounts are being built behind a switch, so the live site keeps working as it does today.
+Add `?accounts=1` to a preview address to turn accounts on in that browser, and `?accounts=0`
+to turn them off. `ACCOUNTS_ON` in `src/config.js` turns them on for everyone once the work
+is finished. The Supabase publishable key in `src/config.js` is public by design; the
+database's security rules decide what each account can see. The secret key never goes in
+this repo.
 
 To rename the app, change `APP_NAME` in `src/config.js`, then the `<title>` and `<h1>` in
 `index.html`; a test fails until all three match.

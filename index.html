@@ -10,6 +10,69 @@
 <link rel="stylesheet" href="src/styles.css">
 </head>
 <body>
+<!-- SIGN IN (only shown when accounts are on; see src/auth-screen.js) -->
+<main class="auth" id="authScreen" hidden>
+  <div class="authbox">
+    <div class="brand authbrand"><div class="mark" aria-hidden="true"></div><span class="authAppName"></span></div>
+
+    <form class="panel" id="authLogin" novalidate>
+      <h2>Log in</h2>
+      <div class="field"><label for="loginEmail">Email</label>
+        <input id="loginEmail" type="email" autocomplete="email" required></div>
+      <div class="field"><label for="loginPassword">Password</label>
+        <input id="loginPassword" type="password" autocomplete="current-password" required></div>
+      <p class="authmsg" role="status" aria-live="polite"></p>
+      <button class="btn primary" type="submit">Log in</button>
+      <button class="linkbtn" type="button" id="loginResend" hidden>Send the confirmation email again</button>
+      <div class="authlinks">
+        <button class="linkbtn" type="button" id="toForgot">Forgot password?</button>
+        <button class="linkbtn" type="button" id="toSignup">Create an account</button>
+      </div>
+    </form>
+
+    <form class="panel" id="authSignup" novalidate hidden>
+      <h2>Create an account</h2>
+      <div class="field"><label for="signupEmail">Email</label>
+        <input id="signupEmail" type="email" autocomplete="email" required></div>
+      <div class="field"><label for="signupPassword">Password <span class="opt">(at least 8 characters)</span></label>
+        <input id="signupPassword" type="password" autocomplete="new-password" minlength="8" required></div>
+      <div class="field"><label for="signupConfirm">Type the password again</label>
+        <input id="signupConfirm" type="password" autocomplete="new-password" minlength="8" required></div>
+      <p class="authmsg" role="status" aria-live="polite"></p>
+      <button class="btn primary" type="submit">Create account</button>
+      <div class="authlinks"><button class="linkbtn toLogin" type="button">I already have an account</button></div>
+    </form>
+
+    <div class="panel" id="authCheck" hidden>
+      <h2>Check your email</h2>
+      <p class="authtext">We sent a confirmation link to <b id="checkEmail"></b>. Open it to finish creating your account, then come back here and log in.</p>
+      <p class="authmsg" role="status" aria-live="polite"></p>
+      <button class="btn ghost" type="button" id="checkResend" style="width:100%">Send it again</button>
+      <div class="authlinks"><button class="linkbtn toLogin" type="button">Back to log in</button></div>
+    </div>
+
+    <form class="panel" id="authForgot" novalidate hidden>
+      <h2>Reset your password</h2>
+      <p class="authtext">Enter your email and we'll send a link to choose a new password.</p>
+      <div class="field"><label for="forgotEmail">Email</label>
+        <input id="forgotEmail" type="email" autocomplete="email" required></div>
+      <p class="authmsg" role="status" aria-live="polite"></p>
+      <button class="btn primary" type="submit">Send reset link</button>
+      <div class="authlinks"><button class="linkbtn toLogin" type="button">Back to log in</button></div>
+    </form>
+
+    <form class="panel" id="authNewPass" novalidate hidden>
+      <h2>Choose a new password</h2>
+      <div class="field"><label for="newPassword">New password <span class="opt">(at least 8 characters)</span></label>
+        <input id="newPassword" type="password" autocomplete="new-password" minlength="8" required></div>
+      <div class="field"><label for="newConfirm">Type it again</label>
+        <input id="newConfirm" type="password" autocomplete="new-password" minlength="8" required></div>
+      <p class="authmsg" role="status" aria-live="polite"></p>
+      <button class="btn primary" type="submit">Save new password</button>
+    </form>
+  </div>
+</main>
+
 <div class="app">
   <header class="top">
     <div class="brand">
@@ -87,6 +150,11 @@
 
   <!-- SETTINGS -->
   <section id="settings" hidden>
+    <div class="panel" id="accountPanel" hidden>
+      <h2>Account</h2>
+      <p class="authtext">Signed in as <b id="acctEmail"></b></p>
+      <div class="settbar"><button class="btn ghost tiny" id="signOutBtn">Sign out</button></div>
+    </div>
     <div class="panel">
       <h2>Your jars</h2>
       <div class="jaredit jaredit-head" style="color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;border:0;">
