@@ -112,8 +112,8 @@ or remove jars.
 and data model: configurable jars with a 100% checker, income and expense logs, and a
 dashboard that allocates income and shows allocated / spent / remaining per jar.
 
-**2. The web app — the daily tool.** `index.html` holds the page, styles and screens, and
-`src/calc.js` holds all the money math. Nothing is loaded from the internet, and data is stored
+**2. The web app — the daily tool.** `index.html` holds the page structure, each screen has its
+own file in `src/`, and `src/calc.js` holds all the money math. Nothing is loaded from the internet, and data is stored
 locally in your browser.
 
 - Three tabs (Jars, Income, Settings) plus an always-on **Add expense** button.
@@ -149,7 +149,15 @@ the main branch republishes the site on Vercel within a minute.
 
 | Path | What it holds |
 | --- | --- |
-| `index.html` | The page: layout, styles, screens and input handling |
+| `index.html` | The page structure only |
+| `src/styles.css` | All styles |
+| `src/app.js` | Entry point: tab switching and first render |
+| `src/store.js` | Saved data in browser storage, plus the shared state every screen reads (data, month in view, All time, jar filter) |
+| `src/dashboard.js` | Jars tab: header stats, jar cards, month bar, recent activity |
+| `src/expense-sheet.js` | The add and edit sheet for expenses, refunds, deposits and withdrawals |
+| `src/income.js` | Income tab |
+| `src/settings.js` | Settings tab: jar editor, Reset jars, export, import, erase |
+| `src/format.js` | Money and date formatting and small helpers |
 | `src/calc.js` | All money math as plain functions: income to allocate, jar balances, left to sweep, account balance, card totals, data migration |
 | `tests/calc.test.js` | Automated tests for `src/calc.js` |
 | `tests/fixtures/sample.json` | Made-up data the tests use. Never put real financial data in this repo; it is public. |
