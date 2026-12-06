@@ -1,7 +1,8 @@
-# Jars — a 6-jar money tracker
+# Jars, a jar budgeting app
 
-A small, private web app for managing money with the **6-jar system** (the JARS method
-from T. Harv Eker's *Secrets of the Millionaire Mind*). Income is split across six jars by
+*Jars is a working name. It will change before the app is published.*
+
+A small, private web app for managing money with jars. Income is split across jars by
 percentage; you log expenses against a jar and watch what's left — for the current month,
 or across all time. It also tracks a running account balance and what you owe on each
 credit card.
@@ -9,7 +10,7 @@ credit card.
 **Live:** https://jars-tracker.vercel.app — deployed on Vercel from this repo, so every
 commit to the main branch redeploys the site automatically.
 
-## The six jars
+## Default jars
 
 | Jar | Type | Suggested split | What it's for |
 | --- | --- | --- | --- |
@@ -21,7 +22,7 @@ commit to the main branch redeploys the site automatically.
 | Give | Spending | 5% | Charity and causes |
 
 The suggested split is a starting point: change any percentage or add jars in Settings.
-**Reset jars** returns to these six jars and this split.
+**Reset jars** returns to these default jars and this split.
 
 ## How income funds your months
 
@@ -108,7 +109,7 @@ or remove jars.
 
 ## What's been built
 
-**1. A spreadsheet (`six_jar_tracker.xlsx`) — the "brain."** Built first to settle the math
+**1. A spreadsheet (`jar_money_tracker.xlsx`) — the "brain."** Built first to settle the math
 and data model: configurable jars with a 100% checker, income and expense logs, and a
 dashboard that allocates income and shows allocated / spent / remaining per jar.
 
@@ -158,6 +159,7 @@ the main branch republishes the site on Vercel within a minute.
 | `src/income.js` | Income tab |
 | `src/settings.js` | Settings tab: jar editor, Reset jars, export, import, erase |
 | `src/format.js` | Money and date formatting and small helpers |
+| `src/config.js` | The app's working name, in one place |
 | `src/calc.js` | All money math as plain functions: income to allocate, jar balances, left to sweep, account balance, card totals, data migration |
 | `tests/calc.test.js` | Automated tests for `src/calc.js` |
 | `tests/fixtures/sample.json` | Made-up data the tests use. Never put real financial data in this repo; it is public. |
@@ -175,6 +177,9 @@ npm test
 ```
 
 The tests also run automatically on every pull request.
+
+To rename the app, change `APP_NAME` in `src/config.js`, then the `<title>` and `<h1>` in
+`index.html`; a test fails until all three match.
 
 ## Known limitations (deliberate, for now)
 
