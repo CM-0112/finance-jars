@@ -1,0 +1,12 @@
+{
+  "name": "jars",
+  "private": true,
+  "type": "module",
+  "description": "Personal finance tracker. Static site; tests cover the money math in src/calc.js.",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}

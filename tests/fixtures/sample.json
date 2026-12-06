@@ -1,0 +1,41 @@
+{
+  "v": 2,
+  "jars": [
+    {"id": "ff", "name": "Financial Freedom", "pct": 10, "type": "accumulate", "color": "#C9A227"},
+    {"id": "lts", "name": "Long-Term Savings", "pct": 10, "type": "accumulate", "color": "#2A7F7A"},
+    {"id": "edu", "name": "Education", "pct": 10, "type": "spend", "color": "#4C5BAE"},
+    {"id": "play", "name": "Play", "pct": 10, "type": "spend", "color": "#E0607E"},
+    {"id": "give", "name": "Give", "pct": 5, "type": "spend", "color": "#8E6BB0"},
+    {"id": "nec", "name": "Necessities", "pct": 55, "type": "spend", "color": "#3E6B8C"}
+  ],
+  "income": [
+    {"id": "i1", "date": "2026-01-09", "source": "Paycheck", "amount": 2000, "earnedStart": "2025-12-29", "earnedEnd": "2026-01-02"},
+    {"id": "i2", "date": "2026-01-23", "source": "Paycheck", "amount": 2000, "earnedStart": "2026-01-12", "earnedEnd": "2026-01-16"},
+    {"id": "i3", "date": "2026-02-06", "source": "Paycheck", "amount": 2000, "earnedStart": "2026-01-26", "earnedEnd": "2026-01-30"},
+    {"id": "i4", "date": "2026-02-20", "source": "Paycheck", "amount": 2000, "earnedStart": "2026-02-09", "earnedEnd": "2026-02-13"},
+    {"id": "i5", "date": "2026-03-06", "source": "Paycheck", "amount": 2000, "earnedStart": "2026-02-23", "earnedEnd": "2026-02-27"},
+    {"id": "i6", "date": "2026-03-20", "source": "Paycheck", "amount": 1800, "earnedStart": "2026-03-09", "earnedEnd": "2026-03-12"},
+    {"id": "i7", "date": "2026-04-03", "source": "Paycheck", "amount": 2000, "earnedStart": "2026-03-30", "earnedEnd": "2026-04-03"},
+    {"id": "i8", "date": "2026-04-30", "source": "Paycheck Estimate", "amount": 2500, "earnedStart": null, "earnedEnd": null}
+  ],
+  "expenses": [
+    {"id": "e01", "date": "2026-02-01", "jarId": "nec", "amount": 1200, "note": "Rent", "paidWith": "Cash / Debit", "cardName": ""},
+    {"id": "e02", "date": "2026-03-01", "jarId": "nec", "amount": 1200, "note": "Rent", "paidWith": "Cash / Debit", "cardName": ""},
+    {"id": "e03", "date": "2026-04-01", "jarId": "nec", "amount": 1200, "note": "Rent", "paidWith": "Cash / Debit", "cardName": ""},
+    {"id": "e04", "date": "2026-02-05", "jarId": "nec", "amount": 85.4, "note": "Groceries", "paidWith": "Credit card", "cardName": "Visa"},
+    {"id": "e05", "date": "2026-02-18", "jarId": "nec", "amount": 42.1, "note": "Groceries", "paidWith": "Credit card", "cardName": "visa "},
+    {"id": "e06", "date": "2026-03-04", "jarId": "nec", "amount": 63.25, "note": "Groceries", "paidWith": "Credit card", "cardName": "Mastercard"},
+    {"id": "e07", "date": "2026-02-14", "jarId": "play", "amount": 24, "note": "Movie", "paidWith": "Credit card", "cardName": "Mastercard"},
+    {"id": "e08", "date": "2026-03-21", "jarId": "play", "amount": 150, "note": "Concert", "paidWith": "Credit card", "cardName": "Visa"},
+    {"id": "e09", "date": "2026-03-28", "jarId": "play", "amount": -50, "note": "Concert refund", "paidWith": "Credit card", "cardName": "Visa"},
+    {"id": "e10", "date": "2026-02-10", "jarId": "edu", "amount": 49.99, "note": "Online course", "paidWith": "Credit card", "cardName": "Visa"},
+    {"id": "e11", "date": "2026-02-28", "jarId": "give", "amount": 100, "note": "Donation", "paidWith": "Cash / Debit", "cardName": ""},
+    {"id": "e12", "date": "2026-02-27", "jarId": "ff", "amount": 200, "note": "Monthly savings", "paidWith": "", "cardName": "", "kind": "deposit"},
+    {"id": "e13", "date": "2026-02-27", "jarId": "lts", "amount": 150, "note": "Monthly savings", "paidWith": "", "cardName": "", "kind": "deposit"},
+    {"id": "e14", "date": "2026-03-02", "jarId": "ff", "amount": 300, "note": "Birthday gift", "paidWith": "", "cardName": "", "kind": "deposit", "extra": true},
+    {"id": "e15", "date": "2026-03-30", "jarId": "lts", "amount": 120, "note": "Monthly savings", "paidWith": "", "cardName": "", "kind": "deposit"},
+    {"id": "e16", "date": "2026-03-15", "jarId": "lts", "amount": 80, "note": "Car repair", "paidWith": "Credit card", "cardName": "Mastercard"},
+    {"id": "e17", "date": "2026-05-10", "jarId": "play", "amount": 30, "note": "Tickets", "paidWith": "Credit card", "cardName": "Visa"},
+    {"id": "e18", "date": "2026-04-02", "jarId": "nec", "amount": 12.5, "note": "Pharmacy", "paidWith": "Credit card", "cardName": ""}
+  ]
+}

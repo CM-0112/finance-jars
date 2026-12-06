@@ -112,8 +112,9 @@ or remove jars.
 and data model: configurable jars with a 100% checker, income and expense logs, and a
 dashboard that allocates income and shows allocated / spent / remaining per jar.
 
-**2. The web app (`index.html`) — the daily tool.** A single self-contained file: all styling
-and logic inside it, nothing loaded from the internet, data stored locally in your browser.
+**2. The web app — the daily tool.** `index.html` holds the page, styles and screens, and
+`src/calc.js` holds all the money math. Nothing is loaded from the internet, and data is stored
+locally in your browser.
 
 - Three tabs (Jars, Income, Settings) plus an always-on **Add expense** button.
 - Each jar is a vessel that fills with its colour; overspent jars turn red.
@@ -122,7 +123,7 @@ and logic inside it, nothing loaded from the internet, data stored locally in yo
 - An **Expense / Refund** toggle; refunds are stored negative and shown as green +amounts.
 - Payment method per expense (Cash/Debit or a named credit card); free-text card names group
   case-insensitively.
-- Dashboard totals: income to allocate, spending, accumulating, account balance, and a
+- Dashboard totals: income to allocate, spending, account balance, left to sweep, and a
   credit-card total with an expandable per-card breakdown.
 - Recent activity (latest 8, with **Show all**), two-decimal amounts throughout.
 - **Export / Import** backups as JSON to move data between browsers — export uses the phone
@@ -131,7 +132,8 @@ and logic inside it, nothing loaded from the internet, data stored locally in yo
 
 ## Using the app
 
-1. Open https://jars-tracker.vercel.app (or open `index.html` directly in a browser).
+1. Open https://jars-tracker.vercel.app. (Opening `index.html` straight from your computer no
+   longer works, because browsers only load the math module from a web address; see below.)
 2. **Income** tab: add your take-home pay with its Received date, and optionally the earned
    period so it funds the right month.
 3. **Add expense**: choose Expense or Refund, enter the amount, pick a jar and the payment
@@ -140,8 +142,31 @@ and logic inside it, nothing loaded from the internet, data stored locally in yo
    card breakdown sit above the tabs. **Settings** tunes percentages, renames jars, and holds
    Export / Import / Erase.
 
-On a phone, open the live URL and "Add to Home Screen" for a full-screen app. Updating is
-just a commit: upload a new `index.html` to this repo and Vercel republishes within a minute.
+On a phone, open the live URL and "Add to Home Screen" for a full-screen app. Every merge to
+the main branch republishes the site on Vercel within a minute.
+
+## Project layout and tests
+
+| Path | What it holds |
+| --- | --- |
+| `index.html` | The page: layout, styles, screens and input handling |
+| `src/calc.js` | All money math as plain functions: income to allocate, jar balances, left to sweep, account balance, card totals, data migration |
+| `tests/calc.test.js` | Automated tests for `src/calc.js` |
+| `tests/fixtures/sample.json` | Made-up data the tests use. Never put real financial data in this repo; it is public. |
+
+There is no build step: Vercel serves the files as they are.
+
+To run the app locally, serve the folder over HTTP, for example `python3 -m http.server`, then
+open http://localhost:8000.
+
+To run the tests, install Node.js 20 or newer, then:
+
+```
+npm install
+npm test
+```
+
+The tests also run automatically on every pull request.
 
 ## Known limitations (deliberate, for now)
 
