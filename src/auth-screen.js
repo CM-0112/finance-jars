@@ -2,11 +2,15 @@
 // Only loaded when the accounts switch is on. Until someone is signed in, the app stays hidden.
 import { getClient, redirectUrl } from "./accounts.js";
 import { APP_NAME } from "./config.js";
+import { startCloud, stopCloud } from "./cloud.js";
+import { setCloudSave } from "./store.js";
 
 const $ = id => document.getElementById(id);
 const VIEWS = ["authLogin", "authSignup", "authCheck", "authForgot", "authNewPass"];
 const MIN_PASSWORD = 8;
 let current = "authLogin";
+let startedFor = null; // the account whose data is loaded
+let render = () => {};
 let pendingEmail = "";
 // A password-reset link signs the person in so they can choose a new password.
 // Read this before the library clears the link from the address bar.
@@ -51,8 +55,37 @@ function showAccount(user) {
   $("accountPanel").hidden = false;
   $("acctEmail").textContent = user?.email || "";
 }
+// Load the account's data, then show the app.
+// Supabase reports a sign-in more than once (the saved session, then the sign-in itself),
+// so a second call waits for the first instead of loading the data twice.
+let entering = null;
+function enter(user) {
+  if (!entering) {
+    entering = (async () => {
+      if (startedFor !== user.id) {
+        if (startedFor) await stopCloud();
+        setMsg("Loading your data…");
+        await startCloud(user, render);
+        startedFor = user.id;
+      }
+      document.body.classList.add("signedin");
+      lock(false);
+      showAccount(user);
+    })().finally(() => { entering = null; });
+  }
+  return entering;
+}
+async function leave() {
+  document.body.classList.remove("signedin");
+  if (startedFor) { await stopCloud(); startedFor = null; }
+  render();
+}
 
-export async function startAuth() {
+export async function startAuth(opts = {}) {
+  render = opts.render || render;
+  // With accounts on, nothing is saved to the browser's old storage: that data stays as it was
+  // until it's imported into an account.
+  setCloudSave(() => Promise.resolve());
   document.querySelectorAll(".authAppName").forEach(el => { el.textContent = APP_NAME; });
   lock(true);
   show(recovering ? "authNewPass" : "authLogin");
@@ -124,8 +157,7 @@ export async function startAuth() {
     if (error) return setMsg(friendly(error), "err");
     $("newPassword").value = $("newConfirm").value = "";
     recovering = false;
-    lock(false);
-    showAccount(data.user);
+    await enter(data.user);
   };
 
   $("signOutBtn").onclick = async () => {
@@ -133,15 +165,18 @@ export async function startAuth() {
   };
 
   sb.auth.onAuthStateChange((event, session) => {
-    if (event === "PASSWORD_RECOVERY") { recovering = true; lock(true); show("authNewPass"); return; }
-    if (session && !recovering) {
-      lock(false);
-      showAccount(session.user);
-    } else if (!session) {
-      recovering = false;
-      $("accountPanel").hidden = true;
-      lock(true);
-      if (current === "authNewPass") show("authLogin");
-    }
+    // Supabase calls made directly inside this callback can stall, so the work runs just after it.
+    setTimeout(async () => {
+      if (event === "PASSWORD_RECOVERY") { recovering = true; lock(true); show("authNewPass"); return; }
+      if (session && !recovering) {
+        await enter(session.user);
+      } else if (!session) {
+        recovering = false;
+        $("accountPanel").hidden = true;
+        lock(true);
+        if (current === "authNewPass") show("authLogin");
+        await leave();
+      }
+    }, 0);
   });
 }

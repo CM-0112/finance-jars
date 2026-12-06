@@ -94,6 +94,8 @@
 
   <div class="storebar" id="storebar">Heads up: this preview can't save between sessions. Download the file and open it in your own browser to keep your data.</div>
 
+  <div class="storebar syncbar" id="syncbar" role="status" hidden></div>
+
   <nav class="tabs" role="tablist">
     <button role="tab" aria-selected="true" data-tab="dash">Jars</button>
     <button role="tab" aria-selected="false" data-tab="income">Income</button>
@@ -153,6 +155,7 @@
     <div class="panel" id="accountPanel" hidden>
       <h2>Account</h2>
       <p class="authtext">Signed in as <b id="acctEmail"></b></p>
+      <p class="syncstatus" id="syncStatus" role="status"></p>
       <div class="settbar"><button class="btn ghost tiny" id="signOutBtn">Sign out</button></div>
     </div>
     <div class="panel">
@@ -169,7 +172,7 @@
     </div>
     <div class="panel">
       <h2>Your data</h2>
-      <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">Everything stays in this browser. Export a backup, import it into another browser to move your data, or clear it all.</p>
+      <p id="dataPanelText" style="font-size:13px;color:var(--muted);margin-bottom:12px;">Everything stays in this browser. Export a backup, import it into another browser to move your data, or clear it all.</p>
       <div class="settbar">
         <button class="btn ghost tiny" id="exportBtn">Export backup</button>
         <button class="btn ghost tiny" id="importBtn">Import backup</button>
@@ -183,6 +186,19 @@
 <button class="fab" id="fab">+ Add expense</button>
 
 <!-- EXPENSE SHEET -->
+<!-- First sign-in: data saved in this browser before accounts (see src/cloud.js) -->
+<div class="scrim" id="importScrim">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="importTitle">
+    <h2 id="importTitle"></h2>
+    <p class="authtext" id="importText"></p>
+    <ul class="importlist" id="importSummary"></ul>
+    <p class="hint">Nothing is deleted from this browser.</p>
+    <button class="btn primary" id="importGo" type="button"></button>
+    <button class="btn ghost" id="importDownload" type="button" style="width:100%;margin-top:8px;" hidden>Download it as a backup file</button>
+    <button class="btn ghost" id="importLater" type="button" style="width:100%;margin-top:8px;"></button>
+  </div>
+</div>
+
 <div class="scrim" id="expScrim">
   <div class="sheet" role="dialog" aria-modal="true" aria-label="Add expense">
     <h2 id="expTitle">Add expense</h2>

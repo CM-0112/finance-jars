@@ -13,5 +13,6 @@ export function showTab(t){
 }
 document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 // With accounts on, the sign-in screen covers the app until someone is signed in.
-if(accountsEnabled())import("./auth-screen.js").then(m=>m.startAuth());
+const currentTab=()=>document.querySelector("nav.tabs button[aria-selected=true]")?.dataset.tab||"dash";
+if(accountsEnabled())import("./auth-screen.js").then(m=>m.startAuth({render:()=>showTab(currentTab())}));
 showTab("dash");
