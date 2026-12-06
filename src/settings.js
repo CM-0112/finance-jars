@@ -1,5 +1,6 @@
 // Settings tab: jar editor, Reset jars, export, import and erase.
 import {PALETTE,escapeHtml,today,uid} from "./format.js";
+import {APP_NAME,APP_SLUG} from "./config.js";
 import {app,save} from "./store.js";
 import {renderDash} from "./dashboard.js";
 import {renderIncome} from "./income.js";
@@ -52,7 +53,7 @@ document.getElementById("resetJars").onclick=()=>{
 };
 async function exportData(){
   const json=JSON.stringify(app.state,null,2);
-  const filename="jars-backup-"+today()+".json";
+  const filename=APP_SLUG+"-backup-"+today()+".json";
   // Phones (iOS Safari): use the share sheet so the file can be saved to Files / AirDropped.
   try{
     const file=new File([json],filename,{type:"application/json"});
@@ -82,9 +83,9 @@ document.getElementById("importFile").onchange=(e)=>{
   reader.onload=()=>{
     let data;
     try{data=JSON.parse(reader.result);}
-    catch(err){alert("That file isn't a valid Jars backup — it couldn't be read.");return;}
+    catch(err){alert(`That file isn't a valid ${APP_NAME} backup — it couldn't be read.`);return;}
     if(!data||!Array.isArray(data.jars)||!Array.isArray(data.income)||!Array.isArray(data.expenses)){
-      alert("That doesn't look like a Jars backup. A backup contains jars, income, and expenses.");return;
+      alert(`That doesn't look like a ${APP_NAME} backup. A backup contains jars, income, and expenses.`);return;
     }
     const hasData=app.state.income.length||app.state.expenses.length;
     const msg=hasData
